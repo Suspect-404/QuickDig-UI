@@ -1,12 +1,33 @@
 const express = require('express');
 const { GameDig } = require('gamedig');
-const cors = require('cors');
+const net = require('net');
 const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.static(path.join(__dirname, './')));
+// Serve only the page, not the whole project folder
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+
+// Addresses that must not be queried through this API
+const blocked = new net.BlockList();
+[['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+ ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]]
+    .forEach(([address, bits]) => blocked.addSubnet(address, bits));
+
+// Basic per-visitor limit. It is kept in memory, so on Vercel it is per instance.
+const RATE_LIMIT = 60; // requests per minute (one open tab uses up to 12)
+let hits = new Map();
+setInterval(() => { hits = new Map(); }, 60 * 1000).unref();
+
+function rateLimit(req, res, next) {
+    const visitor = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+    const count = (hits.get(visitor) || 0) + 1;
+    hits.set(visitor, count);
+    if (count > RATE_LIMIT) {
+        return res.status(429).json({ success: false, error: 'Too many requests. Wait a minute.' });
+    }
+    next();
+}
 
 const PRSPY_URL = 'https://servers.realitymod.com/api/ServerInfo';
 
@@ -83,18 +104,22 @@ function findPrspyServer(prspyPayload, gamedigName) {
     }) || null;
 }
 
-app.get('/api/status', async (req, res) => {
-    const { ip, port, game } = req.query;
+app.get('/api/status', rateLimit, async (req, res) => {
+    const ip = String(req.query.ip || '').trim();
+    const port = Number(req.query.port);
 
-    if (!ip || !port) {
-        return res.status(400).json({ error: 'Please provide IP and Port.' });
+    if (!net.isIPv4(ip) || blocked.check(ip)) {
+        return res.status(400).json({ success: false, error: 'Enter a public IPv4 address.' });
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        return res.status(400).json({ success: false, error: 'Enter a valid query port.' });
     }
 
     try {
         const state = await GameDig.query({
-            type: game || 'battlefield2',
+            type: 'battlefield2',
             host: ip,
-            port: parseInt(port),
+            port,
             maxRetries: 2
         });
 
