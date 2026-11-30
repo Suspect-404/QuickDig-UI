@@ -27,17 +27,6 @@
             position: relative;
         }
 
-        /* Neural Network Canvas Background */
-        #bgCanvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1;
-            pointer-events: none;
-        }
-
         .container {
             max-width: 1000px;
             margin: 0 auto;
@@ -59,27 +48,15 @@
             text-transform: uppercase;
         }
 
-        .intro-box {
-            background: rgba(22, 27, 34, 0.8);
-            border-top: 3px solid #58a6ff;
-            border-bottom: 1px solid #30363d;
-            border-left: 1px solid #30363d;
-            border-right: 1px solid #30363d;
-            padding: 20px 30px;
-            margin: 0 auto 35px auto;
-            max-width: 800px;
-            border-radius: 6px;
-            text-align: center;
-            font-size: 15px;
-            line-height: 1.8;
+        .intro {
+            margin: 0 auto 25px auto;
             color: #8b949e;
         }
 
-        .intro-box strong {
-            color: #ffffff;
-            font-size: 16px;
-            display: block;
-            margin-bottom: 8px;
+        .hint {
+            margin: -18px 0 25px 0;
+            color: #8b949e;
+            font-size: 13px;
         }
 
         .input-group {
@@ -271,26 +248,22 @@
     </style>
 </head>
 <body>
-    <canvas id="bgCanvas"></canvas>
-
     <div class="container">
         <h1>QuickDig UI</h1>
         
-        <div class="intro-box" id="introBox">
-            <strong>Welcome to the Verification Tool</strong>
-            This web interface allows administrators and developers to verify target game servers. Input an IP and Query Port to retrieve live server data, active map details, and player rosters without relying on command-line tools.
-        </div>
-        
+        <p class="intro" id="introBox">Enter a server IP and query port to see its map and players.</p>
+
         <div class="input-group">
             <select id="gameType">
                 <option value="battlefield2">Project Reality / Battlefield 2</option>
             </select>
-            <input type="text" id="serverIp" placeholder="Target IP Address" required>
+            <input type="text" id="serverIp" placeholder="Server IP" required>
             <input type="number" id="serverPort" placeholder="Query Port" required>
-            <button onclick="startFetching()">Verify Server</button>
+            <button onclick="startFetching()">Check server</button>
         </div>
+        <p class="hint">The query port is often 29900, but not always.</p>
 
-        <div id="loading">Establishing Connection...</div>
+        <div id="loading">Connecting...</div>
         <div id="error" class="error-box"></div>
 
         <div id="results">
@@ -344,81 +317,12 @@
         </div>
     </div>
 
-    <!-- Neural Network Canvas Animation -->
-    <script>
-        const canvas = document.getElementById('bgCanvas');
-        const ctx = canvas.getContext('2d');
-
-        let particles = [];
-        const particleCount = 75;
-        const maxDistance = 140;
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        class Particle {
-            constructor() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.vx = (Math.random() - 0.5) * 0.8;
-                this.vy = (Math.random() - 0.5) * 0.8;
-                this.radius = Math.random() * 2 + 1;
-            }
-
-            update() {
-                this.x += this.vx;
-                this.y += this.vy;
-
-                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-            }
-
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-                ctx.fillStyle = '#2ea043';
-                ctx.fill();
-            }
-        }
-
-        for (let i = 0; i < particleCount; i++) {
-            particles.push(new Particle());
-        }
-
-        function animate() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            for (let i = 0; i < particles.length; i++) {
-                particles[i].update();
-                particles[i].draw();
-
-                for (let j = i + 1; j < particles.length; j++) {
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-
-                    if (dist < maxDistance) {
-                        ctx.beginPath();
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = `rgba(46, 160, 67, ${1 - dist / maxDistance})`;
-                        ctx.lineWidth = 0.6;
-                        ctx.stroke();
-                    }
-                }
-            }
-            requestAnimationFrame(animate);
-        }
-        animate();
-    </script>
-
     <!-- App Logic -->
     <script>
-        let fetchInterval = null;
+        let pollTimer = null;
+        let currentRequest = 0; // replies from an older search are ignored
+        let failures = 0;
+        const MAX_FAILURES = 3;
         const API_URL = "/api/status"; 
 
         // -----------------------------------------------------------------
@@ -452,6 +356,9 @@
             return GAME_MODE_NAMES[code] || code || "N/A";
         }
 
+        // Player names come from the game server, so escape them before using innerHTML
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
         // Effective stat getters - these MUST match between sorting and
         // rendering, otherwise players get displayed in the wrong order
         // (their raw.* value is shown, but a different field was sorted on).
@@ -472,27 +379,28 @@
 
             document.getElementById("introBox").style.display = "none";
 
-            if (fetchInterval) clearInterval(fetchInterval);
+            clearTimeout(pollTimer);
+            failures = 0;
             document.getElementById("loading").style.display = "block";
             document.getElementById("results").style.display = "none";
             hideError();
 
-            fetchData(ip, port, game);
-            fetchInterval = setInterval(() => fetchData(ip, port, game, true), 5000);
+            fetchData(ip, port, game, ++currentRequest);
         }
 
-        async function fetchData(ip, port, game, isSilent = false) {
+        // The next request is scheduled only after the current one finishes
+        async function fetchData(ip, port, game, requestId, isSilent = false) {
             try {
-                let response = await fetch(`${API_URL}?ip=${ip}&port=${port}&game=${game}`);
-                let data = await response.json();
+                const params = new URLSearchParams({ ip, port, game });
+                const response = await fetch(`${API_URL}?${params}`);
+                const data = await response.json();
+                if (requestId !== currentRequest) return;
 
-                if (!isSilent) document.getElementById("loading").style.display = "none";
+                if(!data.success) throw new Error(data.error);
 
-                if(!data.success) {
-                    showError(data.error);
-                    if (fetchInterval) clearInterval(fetchInterval);
-                    return;
-                }
+                failures = 0;
+                hideError();
+                document.getElementById("loading").style.display = "none";
 
                 document.getElementById("serverName").innerText = data.name || "Unknown Server";
 
@@ -558,7 +466,7 @@
                         totalPing += ping;
 
                         tbody.innerHTML += `<tr>
-                            <td style="text-align:left; font-weight: 500; color: #e6edf3;">${p.name || 'Unknown'}</td>
+                            <td style="text-align:left; font-weight: 500; color: #e6edf3;">${esc(p.name || 'Unknown')}</td>
                             <td style="color: #58a6ff;">${score}</td>
                             <td>${kills}</td>
                             <td>${deaths}</td>
@@ -584,11 +492,19 @@
 
                 document.getElementById("results").style.display = "block";
 
+                pollTimer = setTimeout(() => fetchData(ip, port, game, requestId, true), 5000);
             } catch (err) {
-                if (!isSilent) {
-                    document.getElementById("loading").style.display = "none";
-                    showError("Connection failed. Verify the target IP and Port.");
+                if (requestId !== currentRequest) return;
+                document.getElementById("loading").style.display = "none";
+                failures++;
+
+                // Stop if the first request fails, or after several failures in a row
+                if (!isSilent || failures >= MAX_FAILURES) {
+                    showError((err.message || "Connection failed.") + " Updates stopped.");
+                    return;
                 }
+                showError("Update failed. Retrying...");
+                pollTimer = setTimeout(() => fetchData(ip, port, game, requestId, true), 5000);
             }
         }
 
