@@ -6,9 +6,7 @@ A fast, lightweight, and open-source web interface designed to verify game serve
 
 ## About The Project
 
-QuickDig UI is built for server administrators and community developers who need a quick way to verify a target server's exact IP, Query Port, and live connection status. Instead of relying on manual command-line queries, this tool provides a direct visual confirmation of the server's backend data and active player connections.
-
-This project is **not** a replacement for [PRSPY](https://www.realitymod.com/prspy/). PRSPY remains the official, comprehensive server/player browser for the Project Reality community. QuickDig UI is a small, focused, login-free companion tool for quickly spot-checking a *specific* server by IP/Port, and it borrows from PRSPY's public master list only to complete a roster the GameSpy3 protocol would otherwise truncate.
+Check a Project Reality or Battlefield 2 server by IP and query port. It shows the server name, map and players by team, so you can confirm you have the right address. For Project Reality, it fills in players missing from the direct query using the Realitymod Server Info API. It is not a replacement for PRSPY.
 
 ## Supported Games
 
