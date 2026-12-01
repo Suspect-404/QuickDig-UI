@@ -701,6 +701,12 @@
 
         // Every value the server sends about itself, without choosing for the user
         function renderAll(raw) {
+            // On/off settings only. In other keys, 0 and 1 are real numbers
+            const yesNoKeys = new Set(["password", "bf2_anticheat", "bf2_autobalanced", "bf2_autorec", "bf2_bots",
+                "bf2_dedicated", "bf2_friendlyfire", "bf2_globalunlocks", "bf2_novehicles", "bf2_plasma",
+                "bf2_pure", "bf2_ranked", "bf2_voip"]);
+            const yesNo = { "0": "No", "1": "Yes" };
+
             const entries = Object.entries(raw)
                 .filter(([, value]) => typeof value !== "object")
                 .sort(([a], [b]) => a.localeCompare(b));
@@ -708,7 +714,8 @@
                 const row = document.createElement("tr");
                 // textContent keeps server text from being read as HTML
                 row.insertCell().textContent = key;
-                row.insertCell().textContent = String(value).split("|").join("\n") || "-";
+                const text = yesNoKeys.has(key) && yesNo[value] ? yesNo[value] : String(value).split("|").join("\n");
+                row.insertCell().textContent = text || "-";
                 return row;
             });
             document.getElementById("allTable").replaceChildren(...rows);
