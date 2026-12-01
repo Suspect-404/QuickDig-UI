@@ -18,6 +18,11 @@
         :root { --bg: #000000; --panel: rgba(12,12,12,0.90); --card: #0b0b0b; --alt: #121212; --hover: #1b1b1b; --line: #2a2a2a; --text: #d6d6d6; --strong: #ffffff; --muted: #919191; --accent: #3fb950; --blue: #58a6ff; --error: #ff7b72; color-scheme: dark; --shadow: rgba(0,0,0,0.8); }
         :root[data-theme="light"] { --bg: #ffffff; --panel: rgba(255,255,255,0.92); --card: #f6f8fa; --alt: #eef1f4; --hover: #e4e9ee; --line: #d0d7de; --text: #1f2328; --strong: #000000; --muted: #59636e; --accent: #1a7f37; --blue: #0969da; --error: #b42318; color-scheme: light; --shadow: rgba(0,0,0,0.12); }
 
+        .all-search { width: 100%; margin-top: 14px; }
+        .all-scroll { max-height: 420px; overflow: auto; margin-top: 10px; }
+        .all-scroll td { text-align: left; overflow-wrap: anywhere; white-space: pre-line; }
+        .all-scroll td:first-child { width: 35%; color: var(--muted); }
+
         .theme-btn {
             position: fixed; top: 14px; right: 14px; z-index: 3;
             padding: 8px 14px; font-size: 13px; text-transform: none;
@@ -441,6 +446,12 @@
                 </dl>
             </details>
 
+            <details class="details" style="margin: 0 0 25px 0;">
+                <summary>All server data (<span id="allCount">0</span>)</summary>
+                <input type="search" id="allSearch" class="all-search" placeholder="Search, for example: ticket" aria-label="Search server data">
+                <div class="all-scroll"><table><tbody id="allTable"></tbody></table></div>
+            </details>
+
             <div class="teams-container">
                 <div class="team-box">
                     <h3 id="team1Name">Team 1</h3>
@@ -607,6 +618,8 @@
                 show("os", raw.bf2_os);
                 show("message", message);
 
+                renderAll(raw);
+
                 let t1Body = document.getElementById("team1Table");
                 let t2Body = document.getElementById("team2Table");
                 t1Body.innerHTML = ""; 
@@ -685,6 +698,31 @@
                 pollTimer = setTimeout(() => fetchData(ip, port, game, requestId, true), 5000);
             }
         }
+
+        // Every value the server sends about itself, without choosing for the user
+        function renderAll(raw) {
+            const entries = Object.entries(raw)
+                .filter(([, value]) => typeof value !== "object")
+                .sort(([a], [b]) => a.localeCompare(b));
+            const rows = entries.map(([key, value]) => {
+                const row = document.createElement("tr");
+                // textContent keeps server text from being read as HTML
+                row.insertCell().textContent = key;
+                row.insertCell().textContent = String(value).split("|").join("\n") || "-";
+                return row;
+            });
+            document.getElementById("allTable").replaceChildren(...rows);
+            document.getElementById("allCount").textContent = rows.length;
+            filterAll();
+        }
+
+        function filterAll() {
+            const term = document.getElementById("allSearch").value.trim().toLowerCase();
+            for (const row of document.getElementById("allTable").rows) {
+                row.hidden = !row.textContent.toLowerCase().includes(term);
+            }
+        }
+        document.getElementById("allSearch").addEventListener("input", filterAll);
 
         function showError(msg) {
             let errDiv = document.getElementById("error");
