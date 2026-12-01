@@ -27,6 +27,15 @@
             position: relative;
         }
 
+        /* Map style background: contour lines and grid squares */
+        #mapBg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
         .container {
             max-width: 1000px;
             margin: 0 auto;
@@ -248,6 +257,80 @@
     </style>
 </head>
 <body>
+    <canvas id="mapBg" aria-hidden="true"></canvas>
+    <script>
+        (() => {
+            const canvas = document.getElementById('mapBg');
+            const ctx = canvas.getContext('2d');
+
+            // Smooth "terrain height" built from a few waves, so it looks the same on every visit
+            const height = (x, y) =>
+                Math.sin(x * 0.0061 + Math.sin(y * 0.0043) * 1.7) +
+                Math.cos(y * 0.0072 - Math.sin(x * 0.0037) * 1.9) +
+                0.6 * Math.sin((x + y) * 0.0049 + 2);
+
+            function line(x1, y1, x2, y2) {
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+            }
+
+            function draw() {
+                const w = window.innerWidth, h = window.innerHeight;
+                const ratio = window.devicePixelRatio || 1;
+                canvas.width = w * ratio;
+                canvas.height = h * ratio;
+                canvas.style.width = w + 'px';
+                canvas.style.height = h + 'px';
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+                // Contour lines
+                const step = 8;
+                for (let n = -11; n <= 11; n++) {
+                    const level = n * 0.22 + 0.01;
+                    ctx.beginPath();
+                    for (let x = 0; x < w; x += step) {
+                        for (let y = 0; y < h; y += step) {
+                            const a = height(x, y), b = height(x + step, y);
+                            const c = height(x + step, y + step), d = height(x, y + step);
+                            const points = [];
+                            const edge = (v1, v2, x1, y1, x2, y2) => {
+                                if ((v1 < level) !== (v2 < level)) {
+                                    const t = (level - v1) / (v2 - v1);
+                                    points.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
+                                }
+                            };
+                            edge(a, b, x, y, x + step, y);
+                            edge(b, c, x + step, y, x + step, y + step);
+                            edge(c, d, x + step, y + step, x, y + step);
+                            edge(d, a, x, y + step, x, y);
+                            for (let i = 0; i + 1 < points.length; i += 2) line(...points[i], ...points[i + 1]);
+                        }
+                    }
+                    const major = n % 4 === 0;
+                    ctx.strokeStyle = `rgba(63, 185, 80, ${major ? 0.30 : 0.13})`;
+                    ctx.lineWidth = major ? 1.4 : 1;
+                    ctx.stroke();
+                }
+
+                // Grid squares with labels, like an in-game map
+                const cell = 160;
+                ctx.beginPath();
+                for (let x = cell; x < w; x += cell) line(x, 0, x, h);
+                for (let y = cell; y < h; y += cell) line(0, y, w, y);
+                ctx.strokeStyle = 'rgba(139, 148, 158, 0.12)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(139, 148, 158, 0.40)';
+                ctx.font = '11px Consolas, monospace';
+                for (let i = 0; i * cell < w; i++) ctx.fillText(String.fromCharCode(65 + i % 26), i * cell + 8, 16);
+                for (let j = 1; j * cell < h; j++) ctx.fillText(j + 1, 8, j * cell + 16);
+            }
+
+            window.addEventListener('resize', draw);
+            draw();
+        })();
+    </script>
     <div class="container">
         <h1>QuickDig UI</h1>
         
