@@ -10,15 +10,42 @@
     <meta name="keywords" content="Project Reality, Battlefield 2, server status, GameDig, server monitor">
     <meta name="robots" content="index, follow">
 
+    <script>
+        try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+    </script>
+
     <style>
+        :root { --bg: #000000; --panel: rgba(12,12,12,0.90); --card: #0b0b0b; --alt: #121212; --hover: #1b1b1b; --line: #2a2a2a; --text: #d6d6d6; --strong: #ffffff; --muted: #919191; --accent: #3fb950; --blue: #58a6ff; --error: #ff7b72; color-scheme: dark; --shadow: rgba(0,0,0,0.8); }
+        :root[data-theme="light"] { --bg: #ffffff; --panel: rgba(255,255,255,0.92); --card: #f6f8fa; --alt: #eef1f4; --hover: #e4e9ee; --line: #d0d7de; --text: #1f2328; --strong: #000000; --muted: #59636e; --accent: #1a7f37; --blue: #0969da; --error: #b42318; color-scheme: light; --shadow: rgba(0,0,0,0.12); }
+
+        .theme-btn {
+            position: fixed; top: 14px; right: 14px; z-index: 3;
+            padding: 8px 14px; font-size: 13px; text-transform: none;
+            background: var(--card); color: var(--text); border: 1px solid var(--line);
+        }
+        .theme-btn:hover { background: var(--hover); box-shadow: none; }
+
+        .details {
+            margin-top: 20px; padding: 16px 20px; background: var(--card);
+            border: 1px solid var(--line); border-radius: 6px;
+        }
+        .details summary { cursor: pointer; font-weight: 600; }
+        .details dl {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px; margin: 16px 0 0 0;
+        }
+        .details dt { color: var(--muted); font-size: 12px; }
+        .details dd { margin: 4px 0 0 0; overflow-wrap: anywhere; }
+        .details .wide { grid-column: 1 / -1; white-space: pre-line; }
+
         * {
             box-sizing: border-box;
         }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #06090e;
-            color: #c9d1d9;
+            background-color: var(--bg);
+            color: var(--text);
             text-align: center;
             margin: 0;
             padding: 50px 15px;
@@ -39,18 +66,18 @@
         .container {
             max-width: 1000px;
             margin: 0 auto;
-            background: rgba(18, 22, 29, 0.88);
+            background: var(--panel);
             backdrop-filter: blur(8px);
             padding: 35px;
             border-radius: 8px;
             border: 1px solid rgba(46, 160, 67, 0.4);
-            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            box-shadow: 0 0 30px var(--shadow);
             position: relative;
             z-index: 2;
         }
 
         h1 {
-            color: #2ea043;
+            color: var(--accent);
             margin-bottom: 25px;
             font-size: 34px;
             letter-spacing: 2px;
@@ -59,12 +86,12 @@
 
         .intro {
             margin: 0 auto 25px auto;
-            color: #8b949e;
+            color: var(--muted);
         }
 
         .hint {
             margin: -18px 0 25px 0;
-            color: #8b949e;
+            color: var(--muted);
             font-size: 13px;
         }
 
@@ -79,9 +106,9 @@
         input, select {
             padding: 12px 16px;
             border-radius: 6px;
-            border: 1px solid #30363d;
-            background: #06090e;
-            color: #c9d1d9;
+            border: 1px solid var(--line);
+            background: var(--bg);
+            color: var(--text);
             font-size: 14px;
             outline: none;
             transition: all 0.2s ease;
@@ -89,12 +116,12 @@
 
         select {
             font-weight: 600;
-            color: #8b949e;
+            color: var(--muted);
             cursor: default;
         }
 
         input:focus {
-            border-color: #2ea043;
+            border-color: var(--accent);
         }
 
         button {
@@ -111,7 +138,7 @@
         }
 
         button:hover {
-            background: #2ea043;
+            background: var(--accent);
             box-shadow: 0 0 12px rgba(46, 160, 67, 0.4);
         }
 
@@ -122,12 +149,12 @@
         }
 
         .server-info {
-            background: rgba(13, 17, 23, 0.9);
+            background: var(--card);
             padding: 22px;
             border-radius: 6px;
             margin-bottom: 25px;
-            border: 1px solid #30363d;
-            border-left: 4px solid #2ea043;
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--accent);
             display: flex;
             justify-content: space-between;
             flex-wrap: wrap;
@@ -154,18 +181,18 @@
         .team-box {
             flex: 1;
             min-width: 320px;
-            background: rgba(13, 17, 23, 0.9);
+            background: var(--card);
             padding: 15px;
             border-radius: 6px;
-            border: 1px solid #30363d;
+            border: 1px solid var(--line);
             overflow-x: auto;
         }
 
         .team-box h3 {
             text-align: center;
             margin-top: 0;
-            color: #58a6ff;
-            border-bottom: 1px solid #30363d;
+            color: var(--blue);
+            border-bottom: 1px solid var(--line);
             padding-bottom: 12px;
             font-size: 16px;
             text-transform: uppercase;
@@ -178,15 +205,15 @@
         }
 
         th, td {
-            border: 1px solid #30363d;
+            border: 1px solid var(--line);
             padding: 12px 10px;
             text-align: center;
             font-size: 14px;
         }
 
         th {
-            background-color: #161b22;
-            color: #8b949e;
+            background-color: var(--alt);
+            color: var(--muted);
             font-weight: 600;
             text-transform: uppercase;
             font-size: 12px;
@@ -197,11 +224,11 @@
         }
 
         tr:nth-child(even) {
-            background-color: #12161d;
+            background-color: var(--alt);
         }
 
         tr:hover {
-            background-color: #1f252e;
+            background-color: var(--hover);
         }
 
         .team-total {
@@ -220,25 +247,25 @@
         }
 
         .team-total .label {
-            color: #2ea043;
+            color: var(--accent);
         }
 
         .team-total .stats {
             display: flex;
             gap: 18px;
             flex-wrap: wrap;
-            color: #c9d1d9;
+            color: var(--text);
         }
 
         .team-total .stats span b {
-            color: #58a6ff;
+            color: var(--blue);
             font-weight: 700;
         }
 
         .error-box {
             background: rgba(248, 81, 73, 0.1);
             border: 1px solid #f85149;
-            color: #ff7b72;
+            color: var(--error);
             padding: 16px;
             border-radius: 6px;
             display: none;
@@ -249,7 +276,7 @@
 
         #loading {
             display: none;
-            color: #2ea043;
+            color: var(--accent);
             margin-top: 25px;
             font-size: 16px;
             font-weight: 600;
@@ -258,77 +285,113 @@
 </head>
 <body>
     <canvas id="mapBg" aria-hidden="true"></canvas>
+    <button class="theme-btn" id="themeBtn" type="button"></button>
     <script>
         (() => {
             const canvas = document.getElementById('mapBg');
             const ctx = canvas.getContext('2d');
+            const button = document.getElementById('themeBtn');
+            const root = document.documentElement;
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const STEP = 12, CELL = 160, GAP = 0.22;
+            let w = 0, h = 0, time = 0, last = 0;
 
-            // Smooth "terrain height" built from a few waves, so it looks the same on every visit
-            const height = (x, y) =>
-                Math.sin(x * 0.0061 + Math.sin(y * 0.0043) * 1.7) +
-                Math.cos(y * 0.0072 - Math.sin(x * 0.0037) * 1.9) +
-                0.6 * Math.sin((x + y) * 0.0049 + 2);
-
-            function line(x1, y1, x2, y2) {
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-            }
+            // "Terrain height". The waves drift slowly, so the contour lines move
+            const height = (x, y, t) =>
+                Math.sin(x * 0.0061 + Math.sin(y * 0.0043 + t * 0.7) * 1.7 + t * 0.35) +
+                Math.cos(y * 0.0072 - Math.sin(x * 0.0037 - t * 0.5) * 1.9) +
+                0.6 * Math.sin((x + y) * 0.0049 + 2 - t * 0.6);
 
             function draw() {
-                const w = window.innerWidth, h = window.innerHeight;
+                const light = root.dataset.theme === 'light';
+                const green = light ? '26, 127, 55' : '63, 185, 80';
+                ctx.clearRect(0, 0, w, h);
+
+                const cols = Math.ceil(w / STEP) + 1, rows = Math.ceil(h / STEP) + 1;
+                const grid = [];
+                for (let i = 0; i < cols; i++) {
+                    grid.push(Array.from({ length: rows }, (_, j) => height(i * STEP, j * STEP, time)));
+                }
+
+                const minor = new Path2D(), major = new Path2D();
+                for (let i = 0; i < cols - 1; i++) {
+                    for (let j = 0; j < rows - 1; j++) {
+                        const x = i * STEP, y = j * STEP;
+                        const v = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]];
+                        const p = [[x, y], [x + STEP, y], [x + STEP, y + STEP], [x, y + STEP]];
+                        // Only check the levels that pass through this square
+                        for (let n = Math.ceil(Math.min(...v) / GAP); n * GAP < Math.max(...v); n++) {
+                            const level = n * GAP, points = [];
+                            for (let k = 0; k < 4; k++) {
+                                const m = (k + 1) % 4;
+                                if ((v[k] < level) !== (v[m] < level)) {
+                                    const f = (level - v[k]) / (v[m] - v[k]);
+                                    points.push([p[k][0] + (p[m][0] - p[k][0]) * f, p[k][1] + (p[m][1] - p[k][1]) * f]);
+                                }
+                            }
+                            const path = n % 4 === 0 ? major : minor;
+                            for (let k = 0; k + 1 < points.length; k += 2) {
+                                path.moveTo(...points[k]);
+                                path.lineTo(...points[k + 1]);
+                            }
+                        }
+                    }
+                }
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = `rgba(${green}, ${light ? 0.16 : 0.14})`;
+                ctx.stroke(minor);
+                ctx.lineWidth = 1.4;
+                ctx.strokeStyle = `rgba(${green}, ${light ? 0.34 : 0.32})`;
+                ctx.stroke(major);
+
+                // Grid squares with labels, like an in-game map
+                ctx.beginPath();
+                for (let x = CELL; x < w; x += CELL) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+                for (let y = CELL; y < h; y += CELL) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(128, 128, 128, 0.14)';
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(128, 128, 128, 0.55)';
+                ctx.font = '11px Consolas, monospace';
+                for (let i = 0; i * CELL < w; i++) ctx.fillText(String.fromCharCode(65 + i % 26), i * CELL + 8, 16);
+                for (let j = 1; j * CELL < h; j++) ctx.fillText(j + 1, 8, j * CELL + 16);
+            }
+
+            function resize() {
+                w = window.innerWidth;
+                h = window.innerHeight;
                 const ratio = window.devicePixelRatio || 1;
                 canvas.width = w * ratio;
                 canvas.height = h * ratio;
                 canvas.style.width = w + 'px';
                 canvas.style.height = h + 'px';
                 ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-                // Contour lines
-                const step = 8;
-                for (let n = -11; n <= 11; n++) {
-                    const level = n * 0.22 + 0.01;
-                    ctx.beginPath();
-                    for (let x = 0; x < w; x += step) {
-                        for (let y = 0; y < h; y += step) {
-                            const a = height(x, y), b = height(x + step, y);
-                            const c = height(x + step, y + step), d = height(x, y + step);
-                            const points = [];
-                            const edge = (v1, v2, x1, y1, x2, y2) => {
-                                if ((v1 < level) !== (v2 < level)) {
-                                    const t = (level - v1) / (v2 - v1);
-                                    points.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
-                                }
-                            };
-                            edge(a, b, x, y, x + step, y);
-                            edge(b, c, x + step, y, x + step, y + step);
-                            edge(c, d, x + step, y + step, x, y + step);
-                            edge(d, a, x, y + step, x, y);
-                            for (let i = 0; i + 1 < points.length; i += 2) line(...points[i], ...points[i + 1]);
-                        }
-                    }
-                    const major = n % 4 === 0;
-                    ctx.strokeStyle = `rgba(63, 185, 80, ${major ? 0.30 : 0.13})`;
-                    ctx.lineWidth = major ? 1.4 : 1;
-                    ctx.stroke();
-                }
-
-                // Grid squares with labels, like an in-game map
-                const cell = 160;
-                ctx.beginPath();
-                for (let x = cell; x < w; x += cell) line(x, 0, x, h);
-                for (let y = cell; y < h; y += cell) line(0, y, w, y);
-                ctx.strokeStyle = 'rgba(139, 148, 158, 0.12)';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                ctx.fillStyle = 'rgba(139, 148, 158, 0.40)';
-                ctx.font = '11px Consolas, monospace';
-                for (let i = 0; i * cell < w; i++) ctx.fillText(String.fromCharCode(65 + i % 26), i * cell + 8, 16);
-                for (let j = 1; j * cell < h; j++) ctx.fillText(j + 1, 8, j * cell + 16);
+                draw();
             }
 
-            window.addEventListener('resize', draw);
-            draw();
+            // About 20 frames per second is enough for slow movement
+            function animate(now) {
+                if (now - last >= 50) {
+                    time += Math.min(now - last, 100) * 0.00012;
+                    last = now;
+                    draw();
+                }
+                requestAnimationFrame(animate);
+            }
+
+            const label = () => button.textContent = root.dataset.theme === 'light' ? 'Dark mode' : 'Light mode';
+            button.addEventListener('click', () => {
+                const light = root.dataset.theme !== 'light';
+                root.dataset.theme = light ? 'light' : 'dark';
+                try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+                label();
+                draw();
+            });
+
+            window.addEventListener('resize', resize);
+            label();
+            resize();
+            if (!still) requestAnimationFrame(animate);
         })();
     </script>
     <div class="container">
@@ -352,16 +415,31 @@
         <div id="results">
             <div class="server-info">
                 <div class="info-col">
-                    <h2 id="serverName" style="margin:0 0 12px 0; color:#ffffff; font-size: 20px;">-</h2>
-                    <p><b style="color: #2ea043;">Next Map:</b> <span id="serverNextMap">-</span></p>
-                    <p><b style="color: #8b949e;">Players:</b> <span id="playerCount" style="color: #58a6ff; font-weight: bold;">0 / 0</span></p>
+                    <h2 id="serverName" style="margin:0 0 12px 0; color:var(--strong); font-size: 20px;">-</h2>
+                    <p><b style="color: var(--accent);">Next Map:</b> <span id="serverNextMap">-</span></p>
+                    <p><b style="color: var(--muted);">Players:</b> <span id="playerCount" style="color: var(--blue); font-weight: bold;">0 / 0</span></p>
                 </div>
                 <div class="info-col">
-                    <p><b style="color: #8b949e;">Current Map:</b> <span id="serverMap" style="color: #c9d1d9;">-</span></p>
-                    <p><b style="color: #8b949e;">Mode:</b> <span id="serverMode">-</span></p>
-                    <p><b style="color: #8b949e;">Layer:</b> <span id="serverLayer" style="color: #c9d1d9;">-</span></p>
+                    <p><b style="color: var(--muted);">Current Map:</b> <span id="serverMap" style="color: var(--text);">-</span></p>
+                    <p><b style="color: var(--muted);">Mode:</b> <span id="serverMode">-</span></p>
+                    <p><b style="color: var(--muted);">Layer:</b> <span id="serverLayer" style="color: var(--text);">-</span></p>
                 </div>
             </div>
+
+            <details class="details" style="margin: 0 0 25px 0;">
+                <summary>Server details</summary>
+                <dl>
+                    <div><dt>Game version</dt><dd id="d-version">-</dd></div>
+                    <div><dt>Game port</dt><dd id="d-port">-</dd></div>
+                    <div><dt>Password</dt><dd id="d-password">-</dd></div>
+                    <div><dt>Time limit</dt><dd id="d-time">-</dd></div>
+                    <div><dt>Reserved slots</dt><dd id="d-reserved">-</dd></div>
+                    <div><dt>Ticket ratio</dt><dd id="d-tickets">-</dd></div>
+                    <div><dt>Server FPS</dt><dd id="d-fps">-</dd></div>
+                    <div><dt>Server OS</dt><dd id="d-os">-</dd></div>
+                    <div class="wide"><dt>Server message</dt><dd id="d-message">-</dd></div>
+                </dl>
+            </details>
 
             <div class="teams-container">
                 <div class="team-box">
@@ -512,6 +590,23 @@
                 }
                 document.getElementById("serverNextMap").innerText = nextMap;
 
+                // Extra server details. textContent keeps server text from being read as HTML
+                const raw = data.raw || {};
+                const show = (id, value) => document.getElementById("d-" + id).textContent = value || "N/A";
+                const seconds = Number(raw.timelimit);
+                const fps = parseFloat(raw.bf2_fps);
+                // The last part of the sponsor text is used above as the next map
+                const message = String(raw.bf2_sponsortext || "").split("|").slice(0, -1).filter(Boolean).join("\n");
+                show("version", raw.gamever);
+                show("port", raw.hostport);
+                show("password", raw.password === "1" ? "Yes" : raw.password === "0" ? "No" : "");
+                show("time", seconds > 0 ? `${Math.round(seconds / 60)} min` : "");
+                show("reserved", raw.bf2_reservedslots);
+                show("tickets", raw.bf2_ticketratio ? `${raw.bf2_ticketratio}%` : "");
+                show("fps", Number.isFinite(fps) ? fps.toFixed(1) : "");
+                show("os", raw.bf2_os);
+                show("message", message);
+
                 let t1Body = document.getElementById("team1Table");
                 let t2Body = document.getElementById("team2Table");
                 t1Body.innerHTML = ""; 
@@ -525,7 +620,7 @@
 
                 function renderRows(players, tbody, totalEl) {
                     if(players.length === 0) {
-                        tbody.innerHTML = "<tr><td colspan='5' style='color:#8b949e; padding: 20px;'>No active players</td></tr>";
+                        tbody.innerHTML = "<tr><td colspan='5' style='color:var(--muted); padding: 20px;'>No active players</td></tr>";
                         totalEl.innerHTML = "";
                         return;
                     }
@@ -549,11 +644,11 @@
                         totalPing += ping;
 
                         tbody.innerHTML += `<tr>
-                            <td style="text-align:left; font-weight: 500; color: #e6edf3;">${esc(p.name || 'Unknown')}</td>
-                            <td style="color: #58a6ff;">${score}</td>
+                            <td style="text-align:left; font-weight: 500; color: var(--text);">${esc(p.name || 'Unknown')}</td>
+                            <td style="color: var(--blue);">${score}</td>
                             <td>${kills}</td>
                             <td>${deaths}</td>
-                            <td style="color: #8b949e;">${ping} ms</td>
+                            <td style="color: var(--muted);">${ping} ms</td>
                         </tr>`;
                     });
 
